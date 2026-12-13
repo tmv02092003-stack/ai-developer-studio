@@ -37,12 +37,25 @@ export default {
       messages.push({ role: "user", content: message });
       const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
         messages,
-        max_tokens: 4096,
-        temperature: 0.35
+        max_completion_tokens: 4096,
+        temperature: 0.35,
+        chat_template_kwargs: { enable_thinking: false }
       });
-      const reply = result?.response || result?.result?.response || "";
-      if (!reply) return Response.json({ error: "Workers AI không trả về nội dung." }, { status: 502, headers });
-      return Response.json({ reply }, { headers });
+      const reply =
+        result?.response ||
+        result?.result?.response ||
+        result?.choices?.[0]?.message?.content ||
+        result?.result?.choices?.[0]?.message?.content ||
+        result?.output_text ||
+        "";
+      if (!reply) {
+        console.error("Workers AI returned an unexpected response shape:", JSON.stringify(result).slice(0, 4000));
+        return Response.json({
+          error: "Model đã phản hồi nhưng định dạng dữ liệu chưa được nhận diện.",
+          diagnostic: Object.keys(result || {})
+        }, { status: 502, headers });
+      }
+      return Response.json({ reply: typeof reply === "string" ? reply : JSON.stringify(reply) }, { headers });
     } catch (err) {
       return Response.json({ error: err?.message || "Lỗi máy chủ." }, { status: 500, headers });
     }
