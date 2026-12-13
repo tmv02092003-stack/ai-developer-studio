@@ -4,24 +4,22 @@ Website chat với AI để phân tích yêu cầu và viết code. Người dù
 
 ## Thành phần
 - `index.html`: giao diện web tối ưu cho điện thoại.
-- `worker.js`: Cloudflare Worker làm API proxy; giữ Gemini API key ở phía máy chủ.
-- `wrangler.toml`: cấu hình Worker.
+- `worker.js`: Cloudflare Worker API sử dụng Cloudflare Workers AI qua binding `AI`.
+- `wrangler.toml`: cấu hình triển khai Worker, gồm binding Workers AI.
 
 ## Triển khai API trên Cloudflare
-1. Mở Cloudflare Dashboard → Workers & Pages.
-2. Tạo Worker mới tên `ai-developer-studio-api`.
-3. Dán nội dung `worker.js` vào editor, lưu và Deploy.
-4. Vào Settings → Variables and Secrets, thêm secret:
-   - Name: `GEMINI_API_KEY`
-   - Value: API key tạo từ Google AI Studio.
-5. Nếu cần, đặt biến `GEMINI_MODEL` thành model Gemini mà tài khoản của bạn được phép gọi.
-6. Mở `https://TEN-WORKER.TEN-TAI-KHOAN.workers.dev/api/health`. Kết quả đúng có `ok: true`.
+1. Mở Worker đã tạo trong Cloudflare Dashboard.
+2. Trong Settings → Bindings, thêm **Workers AI** với variable name `AI`.
+3. Kết nối repository này trong phần Builds của Worker.
+4. Đảm bảo cấu hình Wrangler trỏ đúng tên Worker hiện có trong Dashboard.
+5. Đẩy một commit lên nhánh `main` để kích hoạt build.
+6. Kiểm tra endpoint `/api/health`; kết quả đúng có `ok: true`.
 
-Không gửi API key vào khung chat hoặc đưa vào file website. Chỉ lưu trong Worker Secret. API free tier có hạn mức và có thể thay đổi; không bật billing nếu không muốn phát sinh chi phí.
+Không cần Gemini API key. Mô hình được gọi từ phía Worker qua binding Workers AI. Hạn mức và khả năng sử dụng phụ thuộc gói Cloudflare và model đang khả dụng.
 
 ## Đưa website lên Cloudflare Pages
-1. Tạo Pages project và kết nối repository này.
-2. Chọn framework preset: None; Build command để trống; Output directory là `/`.
+1. Tạo Pages project riêng và kết nối repository này.
+2. Chọn framework preset: None; Build command để trống; Output directory là `.`.
 3. Deploy. Trang chính là `index.html`.
 4. Trên website, mở **Kết nối AI**, nhập địa chỉ Worker (không thêm `/api/chat`), rồi gửi yêu cầu thử.
 
