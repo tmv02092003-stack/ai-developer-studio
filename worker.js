@@ -15,6 +15,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/health" && request.method === "GET")
       return Response.json({ ok: true, service: "AI Developer Studio", provider: "Cloudflare Workers AI" }, { headers });
+    if (!url.pathname.startsWith("/api/") && env.ASSETS)
+      return env.ASSETS.fetch(request);
     if (url.pathname !== "/api/chat" || request.method !== "POST")
       return Response.json({ error: "Not found" }, { status: 404, headers });
     if (!env.AI)
