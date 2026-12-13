@@ -24,7 +24,7 @@ main{max-width:1000px;margin:auto;padding:22px 14px}.panel{border:1px solid var(
 <main><section class="panel">
 <div class="hero"><h1>AI Developer Studio</h1><div class="muted">Mô tả công cụ bạn muốn xây dựng. AI sẽ phân tích, đề xuất cấu trúc và viết mã nguồn để bạn kiểm tra.</div>
 <div class="toolbar"><button class="pill" id="settingsBtn">⚙ Kết nối AI</button><button class="pill" id="exportBtn">⇩ Xuất hội thoại</button><button class="pill" id="clearBtn">Xóa nội dung</button></div></div>
-<div id="settings"><label for="apiUrl" class="muted">Địa chỉ Worker API</label><input id="apiUrl" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"><div class="muted">Nhập địa chỉ Worker sau khi triển khai API trên Cloudflare.</div></div>
+<div id="settings"><label for="apiUrl" class="muted">Địa chỉ Worker API</label><input id="apiUrl" value="https://ai-developer-studio.tmv02092003.workers.dev" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"><div class="muted">Nhập địa chỉ Worker sau khi triển khai API trên Cloudflare.</div></div>
 <div class="messages" id="messages"><div class="welcome"><strong>Xin chào! Mình là AI Developer.</strong>Ví dụ: “Tạo website quản lý kho có đăng nhập, thêm sản phẩm, tìm kiếm và xuất Excel.”<br><br>AI sẽ tạo kế hoạch và code để bạn xem lại.</div></div>
 <div class="composer"><div class="inputrow"><textarea id="prompt" rows="2" placeholder="Mô tả tool bạn muốn tạo..."></textarea><button class="send" id="send">Gửi ➤</button></div><div class="small">Không gửi mật khẩu, token hoặc dữ liệu riêng tư vào khung chat. API key được lưu ở Worker, không lưu trong trình duyệt.</div></div>
 </section></main>
@@ -36,13 +36,7 @@ function draw(){const root=$("messages");root.innerHTML="";if(!history.length){r
 function add(role,text){history.push({role,text});save();draw()}
 $("settingsBtn").onclick=()=>$("settings").classList.toggle("show");
 $("clearBtn").onclick=()=>{if(confirm("Xóa toàn bộ hội thoại hiện tại?")){history=[];save();draw()}};
-$("exportBtn").onclick=()=>{const text=history.map(m=>(m.role==="user"?"## Bạn":"## AI")+"
-
-"+m.text).join("
-
----
-
-");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/markdown"}));a.download="ai-developer-chat.md";a.click();URL.revokeObjectURL(a.href)};
+$("exportBtn").onclick=()=>{const text=history.map(m=>(m.role==="user"?"## Bạn":"## AI")+"\\n\\n"+m.text).join("\\n\\n---\\n\\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/markdown"}));a.download="ai-developer-chat.md";a.click();URL.revokeObjectURL(a.href)};
 async function send(){const message=$("prompt").value.trim();const url=$("apiUrl").value.trim().replace(/\/$/,"");if(!message)return;if(!url){$("settings").classList.add("show");alert("Hãy nhập địa chỉ Worker API trước.");return}$("prompt").value="";add("user",message);$("send").disabled=true;$("send").textContent="...";try{const response=await fetch(url+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,history:history.slice(0,-1).slice(-12).map(m=>({role:m.role==="user"?"user":"model",text:m.text}))})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Lỗi kết nối AI");add("ai",data.reply||"AI chưa trả lời.")}catch(e){add("ai","Không kết nối được AI: "+e.message+"\nKiểm tra Worker URL và API key.")}finally{$("send").disabled=false;$("send").textContent="Gửi ➤"}}
 $("send").onclick=send;$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});draw();
 </script>
