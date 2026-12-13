@@ -14,41 +14,35 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers });
     const url = new URL(request.url);
     if (url.pathname === "/api/health" && request.method === "GET")
-      return Response.json({ ok: true, service: "AI Developer Studio" }, { headers });
+      return Response.json({ ok: true, service: "AI Developer Studio", provider: "Cloudflare Workers AI" }, { headers });
     if (url.pathname !== "/api/chat" || request.method !== "POST")
       return Response.json({ error: "Not found" }, { status: 404, headers });
-    if (!env.GEMINI_API_KEY)
-      return Response.json({ error: "Worker chưa được cấu hình GEMINI_API_KEY." }, { status: 503, headers });
+    if (!env.AI)
+      return Response.json({ error: "Chưa kết nối Workers AI binding tên AI." }, { status: 503, headers });
     try {
       const body = await request.json();
       const message = String(body.message || "").slice(0, 16000);
       if (!message.trim()) return Response.json({ error: "Bạn chưa nhập yêu cầu." }, { status: 400, headers });
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
-      const contents = [];
+      const messages = [{ role: "system", content: SYSTEM_PROMPT }];
       for (const item of history) {
-        if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
-        contents.push({ role: item.role, parts: [{ text: item.text.slice(0, 12000) }] });
+        if (!item || !["user", "assistant", "model"].includes(item.role) || typeof item.text !== "string") continue;
+        messages.push({
+          role: item.role === "model" ? "assistant" : item.role,
+          content: item.text.slice(0, 12000)
+        });
       }
-      contents.push({ role: "user", parts: [{ text: message }] });
-      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + env.GEMINI_API_KEY, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.35, maxOutputTokens: 8192 }
-        })
+      messages.push({ role: "user", content: message });
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages,
+        max_tokens: 4096,
+        temperature: 0.35
       });
-      const result = await response.json();
-      if (!response.ok) {
-        const error = result && result.error && result.error.message ? result.error.message : "AI API error " + response.status;
-        return Response.json({ error }, { status: response.status, headers });
-      }
-      const reply = result?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "AI không trả về nội dung.";
+      const reply = result?.response || result?.result?.response || "";
+      if (!reply) return Response.json({ error: "Workers AI không trả về nội dung." }, { status: 502, headers });
       return Response.json({ reply }, { headers });
     } catch (err) {
-      return Response.json({ error: err.message || "Lỗi máy chủ." }, { status: 500, headers });
+      return Response.json({ error: err?.message || "Lỗi máy chủ." }, { status: 500, headers });
     }
   }
 };
