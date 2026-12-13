@@ -35,7 +35,7 @@ export default {
         });
       }
       messages.push({ role: "user", content: message });
-      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+      const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
         messages,
         max_tokens: 4096,
         temperature: 0.35
