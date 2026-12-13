@@ -2,6 +2,8 @@ name = "ai-developer-studio-api"
 main = "worker.js"
 compatibility_date = "2026-12-13"
 
-[vars]
-GEMINI_MODEL = "gemini-2.5-flash"
+[ai]
+binding = "AI"
+
+# [vars]
 # ALLOWED_ORIGIN = "https://your-pages-domain.pages.dev"
